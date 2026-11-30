@@ -41,6 +41,7 @@ private:
 	unsigned int m_releaseCount;
 	unsigned int m_pressCount;
 	char         m_lastChar;
+	unsigned int m_missCount;
 
 	WX_STATUS decodeVDMode2Slice(unsigned char* ambe, bool end);
 	WX_STATUS validate() const;
