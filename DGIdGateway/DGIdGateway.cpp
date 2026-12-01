@@ -75,9 +75,9 @@ const unsigned char WIRESX_DGID = 127U;
 
 // DG-IDs with no network of their own that are sent through the YSF
 // Gateway on DG-ID 0, keeping their DG-ID, for the systems behind it that
-// use the DG-ID (reflectors selecting a module: 10 = A to 35 = Z)
-const unsigned int FALLBACK_DGID_FIRST = 10U;
-const unsigned int FALLBACK_DGID_LAST  = 35U;
+// use the DG-ID (XLX reflectors selecting a module: 10 = A to 35 = Z)
+const unsigned int FALLBACK_DGID_FIRST = 1U;
+const unsigned int FALLBACK_DGID_LAST  = 99U;
 
 const unsigned char DT_VD_MODE1      = 0x01U;
 const unsigned char DT_VD_MODE2      = 0x02U;
@@ -482,7 +482,7 @@ int CDGIdGateway::run()
 
 	writeJSONUnlinked("startup");
 
-	// A DG-ID the YSF Gateway on DG-ID 0 carries: 10 to 35, with no network
+	// A DG-ID the YSF Gateway on DG-ID 0 carries: 1 to 99, with no network
 	// of its own
 	auto viaGateway = [&dgIdNetwork](unsigned int dgId) {
 		return dgId >= FALLBACK_DGID_FIRST && dgId <= FALLBACK_DGID_LAST && dgIdNetwork[dgId] == nullptr &&
@@ -555,7 +555,7 @@ int CDGIdGateway::run()
 					fromRF = true;
 				} else if (currentNet == 0U && dgId != currentDGId && dgId >= FALLBACK_DGID_FIRST && dgId <= FALLBACK_DGID_LAST &&
 					dgIdNetwork[dgId] != nullptr && dgIdNetwork[0U]->m_protocol == "gateway") {
-					// A DG-ID from 10 to 35 with a network of its own, keyed
+					// A DG-ID from 1 to 99 with a network of its own, keyed
 					// while the YSF Gateway is in use: its own network wins
 					if (!dgIdNetwork[0U]->m_static) {
 						dgIdNetwork[0U]->unlink();
