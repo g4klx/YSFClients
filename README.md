@@ -15,3 +15,4 @@ The file that contains the information about the reachable YSF reflectors is hel
 They build on 32-bit and 64-bit Linux as well as on Windows using Visual Studio 2022 on x86 and x64.
 
 This software is licenced under the GPL v2 and is primarily intended for amateur and educational use.
+# ARDC
