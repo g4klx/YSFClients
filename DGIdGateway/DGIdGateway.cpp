@@ -480,6 +480,14 @@ int CDGIdGateway::run()
 	// frame of it would otherwise report it again.
 	unsigned int failedDGId = UNSET_DGID;
 
+	// Sticky: a DG-ID keyed on the radio is held, with no hang time, until
+	// another DG-ID with a network is keyed. One taken from the network
+	// before any key-up still times out.
+	bool sticky = m_conf.getSticky();
+	bool held   = false;
+	if (sticky)
+		LogMessage("Sticky DG-IDs: the last DG-ID keyed stays in use");
+
 	writeJSONUnlinked("startup");
 
 	// A DG-ID the YSF Gateway on DG-ID 0 carries: 1 to 99, with no network
@@ -576,6 +584,41 @@ int CDGIdGateway::run()
 					currentNet  = dgId;
 					state = DGID_STATUS::NOTLINKED;
 					fromRF = true;
+				} else if (sticky && dgId != currentDGId) {
+					// Sticky: another DG-ID keyed takes over at once, if it has
+					// a network (its own, or the YSF Gateway's on DG-ID 0)
+					unsigned int net = UNSET_DGID;
+					if (dgId < 100U && dgIdNetwork[dgId] != nullptr)
+						net = dgId;
+					else if (viaGateway(dgId))
+						net = 0U;
+
+					if (net != UNSET_DGID) {
+						if (net != currentNet) {
+							if (currentNet != UNSET_DGID && dgIdNetwork[currentNet] != nullptr && !dgIdNetwork[currentNet]->m_static) {
+								dgIdNetwork[currentNet]->unlink();
+								dgIdNetwork[currentNet]->unlink();
+								dgIdNetwork[currentNet]->unlink();
+							}
+							if (!dgIdNetwork[net]->m_static) {
+								dgIdNetwork[net]->link();
+								dgIdNetwork[net]->link();
+								dgIdNetwork[net]->link();
+							}
+							state = DGID_STATUS::NOTLINKED;
+						}
+
+						std::string desc  = dgIdNetwork[net]->getDesc(net);
+						std::string proto = dgIdNetwork[net]->m_protocol;
+						if (net != dgId)
+							LogMessage("DG-ID set to %u (%s:%s, via DG-ID %u) via RF", dgId, proto.c_str(), desc.c_str(), net);
+						else
+							LogMessage("DG-ID set to %u (%s:%s) via RF", dgId, proto.c_str(), desc.c_str());
+						writeJSONLinking("user", dgId, proto, desc);
+						currentDGId = dgId;
+						currentNet  = net;
+						fromRF = true;
+					}
 				}
 
 				if (m_gps != nullptr)
@@ -600,8 +643,13 @@ int CDGIdGateway::run()
 						dgIdNetwork[currentNet]->write(currentNet, buffer);
 					}
 
-					inactivityTimer.setTimeout(dgIdNetwork[currentNet]->m_rfHangTime);
-					inactivityTimer.start();
+					if (sticky) {
+						held = true;
+						inactivityTimer.stop();
+					} else {
+						inactivityTimer.setTimeout(dgIdNetwork[currentNet]->m_rfHangTime);
+						inactivityTimer.start();
+					}
 				}
 			}
 
@@ -632,8 +680,10 @@ int CDGIdGateway::run()
 
 						rptNetwork.write(0U, buffer);
 
-						inactivityTimer.setTimeout(dgIdNetwork[i]->m_netHangTime);
-						inactivityTimer.start();
+						if (!held) {
+							inactivityTimer.setTimeout(dgIdNetwork[i]->m_netHangTime);
+							inactivityTimer.start();
+						}
 
 						if (currentDGId == UNSET_DGID) {
 							std::string desc  = dgIdNetwork[i]->getDesc(i);
