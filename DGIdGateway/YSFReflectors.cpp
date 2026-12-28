@@ -49,6 +49,10 @@ bool CYSFReflectors::load()
 
 		nlohmann::json data = nlohmann::json::parse(file);
 
+		// DVRef's reflector list has the reflectors under "data"
+		if (data.contains("data"))
+			data = data["data"];
+
 		bool hasData = data["reflectors"].is_array();
 		if (!hasData)
 			throw;

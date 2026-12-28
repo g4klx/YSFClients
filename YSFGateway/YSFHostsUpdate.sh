@@ -24,6 +24,14 @@
 #
 YSFHOSTS=/path/to/YSFHosts.json
 
+#
+# DVRef (https://dvref.com/) asks who downloads its reflector list: your
+# callsign, and an email address or web page where you can be reached. Left
+# empty, the contact is your callsign's page on QRZ.com.
+#
+CALLSIGN=
+CONTACT=
+
 ###############################################################################
 #
 # Do not edit below here
@@ -37,7 +45,30 @@ then
 	exit 1
 fi
 
-# Download the YSFHosts.json file
-curl --fail --silent -S -L -o  ${YSFHOSTS} -A "YSFGateway - G4KLX" https://hostfiles.refcheck.radio/YSFHosts.json
+if [ -z "${CALLSIGN}" ]
+then
+	echo "Set CALLSIGN at the top of this script" 1>&2
+	exit 1
+fi
+
+if [ -z "${CONTACT}" ]
+then
+	CONTACT=https://www.qrz.com/db/${CALLSIGN}
+fi
+
+# Download the YSFHosts.json file from DVRef, which allows one download every
+# six hours. The current file is only replaced by a complete new one.
+TMPFILE=$(mktemp) || exit 1
+
+if curl --fail --silent -S -L -o ${TMPFILE} -A "YSFGateway/1.0 (G4KLX)" \
+	-H "X-DVRef-Callsign: ${CALLSIGN}" -H "X-DVRef-Contact: ${CONTACT}" \
+	https://dvref.com/api/v2/ysf/reflectors/
+then
+	chmod 644 ${TMPFILE}
+	mv -f ${TMPFILE} ${YSFHOSTS}
+else
+	rm -f ${TMPFILE}
+	exit 1
+fi
 
 exit 0
