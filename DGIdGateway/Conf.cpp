@@ -54,6 +54,7 @@ m_myPort(0U),
 m_rfHangTime(60U),
 m_netHangTime(60U),
 m_bleep(true),
+m_sticky(false),
 m_debug(false),
 m_daemon(false),
 m_rxFrequency(0U),
@@ -196,6 +197,8 @@ bool CConf::read()
 				m_ysfNetHangTime = m_fcsNetHangTime = m_netHangTime = (unsigned int)::atoi(value);
 			else if (::strcmp(key, "Bleep") == 0)
 				m_bleep = ::atoi(value) == 1;
+			else if (::strcmp(key, "Sticky") == 0)
+				m_sticky = ::atoi(value) == 1;
 			else if (::strcmp(key, "Debug") == 0)
 				m_debug = ::atoi(value) == 1;
 			else if (::strcmp(key, "Daemon") == 0)
@@ -367,6 +370,11 @@ unsigned short CConf::getMyPort() const
 bool CConf::getBleep() const
 {
 	return m_bleep;
+}
+
+bool CConf::getSticky() const
+{
+	return m_sticky;
 }
 
 bool CConf::getDebug() const

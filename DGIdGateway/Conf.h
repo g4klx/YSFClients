@@ -60,6 +60,7 @@ public:
 	std::string  getMyAddress() const;
 	unsigned short getMyPort() const;
 	bool         getBleep() const;
+	bool         getSticky() const;
 	bool         getDebug() const;
 	bool         getDaemon() const;
 
@@ -114,6 +115,7 @@ private:
 	unsigned int m_rfHangTime;
 	unsigned int m_netHangTime;
 	bool         m_bleep;
+	bool         m_sticky;
 	bool         m_debug;
 	bool         m_daemon;
 
